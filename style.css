@@ -1,0 +1,168 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  background: #F2F2F7;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 4vw, 32px);
+  width: 100%;
+  height: 100dvh;
+  padding: env(safe-area-inset-top, 24px) 0 env(safe-area-inset-bottom, 24px);
+}
+
+/* Orb container */
+.orb-container {
+  position: relative;
+  width: min(72vw, 72vh, 300px);
+  height: min(72vw, 72vh, 300px);
+  cursor: pointer;
+  animation: float 4s ease-in-out infinite;
+  touch-action: none;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.orb-container.switch-out {
+  animation: switchOut 0.18s ease forwards;
+}
+
+.orb-container.switch-in {
+  animation: switchIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+#mainCanvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+  filter: drop-shadow(0 16px 36px rgba(0,0,0,0.16)) drop-shadow(0 4px 10px rgba(0,0,0,0.10));
+}
+
+/* Emoji picker */
+.emoji-picker {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 8px clamp(12px, 5vw, 24px);
+  flex-shrink: 0;
+}
+
+.emoji-picker::-webkit-scrollbar {
+  display: none;
+}
+
+.emoji-track {
+  display: flex;
+  gap: clamp(6px, 2vw, 10px);
+  width: max-content;
+}
+
+.emoji-item {
+  width: clamp(48px, 13vw, 58px);
+  height: clamp(48px, 13vw, 58px);
+  border-radius: clamp(12px, 3vw, 16px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(24px, 7vw, 32px);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 0.15s ease,
+              background 0.15s ease;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+@media (hover: hover) {
+  .emoji-item:hover {
+    transform: scale(1.08);
+  }
+}
+
+.emoji-item:active {
+  transform: scale(0.92);
+}
+
+.emoji-item.selected {
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 0 2.5px #007AFF, 0 4px 12px rgba(0,122,255,0.25);
+  animation: bounceIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Animations */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-12px); }
+}
+
+@keyframes bounceIn {
+  0%   { transform: scale(0.8); }
+  60%  { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes switchOut {
+  0%   { transform: scale(1) translateY(0); opacity: 1; }
+  100% { transform: scale(0.7) translateY(20px); opacity: 0; }
+}
+
+@keyframes switchIn {
+  0%   { transform: scale(0.6) translateY(-20px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+/* Landscape on small screens */
+@media (max-height: 500px) and (orientation: landscape) {
+  .app {
+    flex-direction: row;
+    justify-content: center;
+    gap: clamp(16px, 4vw, 40px);
+    padding: 12px env(safe-area-inset-right, 16px) 12px env(safe-area-inset-left, 16px);
+  }
+
+  .orb-container {
+    width: min(56vh, 240px);
+    height: min(56vh, 240px);
+  }
+
+  .emoji-picker {
+    width: auto;
+    max-width: 50vw;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 8px 12px;
+  }
+
+  .emoji-track {
+    flex-direction: column;
+    width: auto;
+  }
+}
