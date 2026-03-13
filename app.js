@@ -1,7 +1,7 @@
 (() => {
-  const EMOJIS = ['🐸','👹','🍑','🐶','🐱','🐹','🐰','🐻','🐼','🦊','😀','😂','🥹','😍','🤩','😎','🥳','😱','🤯','🥺','😡','🤢','👽','🤖','👾','🎃'];
-  const SRC_SIZE = 512;
-  const FONT_SIZE = 460;
+  const EMOJIS = ['🐸','👹','🍑','🐶','🐱','🐹','🥶','🐻','🐼','🦊','😀','😂','🥹','😍','🤩','😎','🥳','😱','🤯','🥺','😡','🤢','👽','🤖','👾','🎃'];
+  const SRC_SIZE = 1024;
+  const FONT_SIZE = 920;
   const POWER = 2.0;
   const ANIM_DURATION = 600; // ms, flat → fisheye morph
 
@@ -57,8 +57,23 @@
     );
   }
 
+  // ── Detect visual center of non-transparent pixels ───────────────────────
+  function getVisualCenter(imageData) {
+    const { data, width, height } = imageData;
+    let sumX = 0, sumY = 0, count = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const a = data[(y * width + x) * 4 + 3];
+        if (a > 16) { sumX += x; sumY += y; count++; }
+      }
+    }
+    return count > 0
+      ? { cx: sumX / count, cy: sumY / count }
+      : { cx: width / 2, cy: height / 2 };
+  }
+
   // ── Sphere distortion algorithm (power=1 → no distort, power=2 → full fisheye) ──
-  function applySphereBulge(srcData, power) {
+  function applySphereBulge(srcData, power, srcCx, srcCy) {
     const W = CANVAS_PX, H = CANVAS_PX;
     const out = ctx.createImageData(W, H);
     const dst = out.data;
@@ -79,8 +94,9 @@
         const theta = Math.atan2(ny, nx);
         const rSrc = Math.pow(r, power);
 
-        const sx = (cx + rSrc * Math.cos(theta) * radius) * scale;
-        const sy = (cy + rSrc * Math.sin(theta) * radius) * scale;
+        // Sample relative to detected visual center instead of geometric center
+        const sx = srcCx + rSrc * Math.cos(theta) * radius * scale;
+        const sy = srcCy + rSrc * Math.sin(theta) * radius * scale;
 
         const [r_, g_, b_, a_] = sampleBilinear(src, SRC_SIZE, SRC_SIZE, sx, sy);
 
@@ -98,6 +114,7 @@
   function animateDistortion(srcData) {
     cancelAnimationFrame(animRafId);
     const startTime = performance.now();
+    const { cx: srcCx, cy: srcCy } = getVisualCenter(srcData);
 
     function frame(now) {
       const t = Math.min((now - startTime) / ANIM_DURATION, 1);
@@ -105,7 +122,7 @@
       const ease = 1 - Math.pow(1 - t, 3);
       const power = 1 + (POWER - 1) * ease;
 
-      const distorted = applySphereBulge(srcData, power);
+      const distorted = applySphereBulge(srcData, power, srcCx, srcCy);
       ctx.clearRect(0, 0, CANVAS_PX, CANVAS_PX);
       ctx.putImageData(distorted, 0, 0);
 
@@ -170,8 +187,39 @@
     }, 180 + 320);
   }
 
+  // ── Custom emoji input ────────────────────────────────────────────────────
+  function applyCustomEmoji() {
+    const input = document.getElementById('customEmojiInput');
+    const emoji = input.value.trim();
+    if (!emoji) return;
+
+    currentEmoji = emoji;
+    document.querySelectorAll('.emoji-item').forEach(el => el.classList.remove('selected'));
+
+    stopAnimation();
+    orbContainer.classList.remove('switch-in');
+    orbContainer.classList.add('switch-out');
+
+    setTimeout(() => {
+      orbContainer.classList.remove('switch-out');
+      void orbContainer.offsetWidth;
+      orbContainer.classList.add('switch-in');
+      computeDistortion(emoji);
+    }, 180);
+
+    setTimeout(() => {
+      orbContainer.classList.remove('switch-in');
+    }, 180 + 320);
+  }
+
   // ── Init ──────────────────────────────────────────────────────────────────
   buildPicker();
+
+  const customBtn = document.getElementById('customEmojiBtn');
+  const customInput = document.getElementById('customEmojiInput');
+  customBtn.addEventListener('click', applyCustomEmoji);
+  customInput.addEventListener('keydown', e => { if (e.key === 'Enter') applyCustomEmoji(); });
+
   document.fonts.ready.then(() => {
     computeDistortion(currentEmoji);
   });
